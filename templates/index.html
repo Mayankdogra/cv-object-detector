@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CV Object Detector — Enterprise Dashboard</title>
+<link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    👁️ <span>CVDetector</span>
+  </div>
+  <div class="badges">
+    <span class="badge">YOLOv8</span>
+    <span class="badge">TensorFlow MLP</span>
+    <span class="badge">FastAPI</span>
+    <span class="badge system-status">
+      <span class="status-pulse"></span>
+      Active
+    </span>
+  </div>
+</header>
+
+<main>
+  <!-- ── Mode Tabs ── -->
+  <div class="tabs">
+    <button class="tab active" data-tab="webcam">🎥 Live Webcam Stream</button>
+    <button class="tab" data-tab="upload">🖼️ Upload Image File</button>
+    <button class="tab" data-tab="api">📡 API Developer Docs</button>
+  </div>
+
+  <!-- ── 1. WEBCAM STREAM PANEL ── -->
+  <section id="tab-webcam" class="panel active">
+    <!-- Security Warning Banner -->
+    <div id="alarm-banner" class="alarm-banner">
+      <span>🚨 SECURITY ALERT: Forbidden Target Object Detected!</span>
+      <span id="alarm-time">00:00:00</span>
+    </div>
+
+    <div class="dashboard-grid">
+      <!-- Left Column: Video Panels -->
+      <div class="settings-section">
+        <div class="glass-card">
+          <div class="card-title">
+            <span>🎥 Real-time Video Feeds</span>
+          </div>
+          <div class="stream-grid">
+            <div class="video-wrap">
+              <p class="panel-label">Raw Webcam Input</p>
+              <video id="webcam" autoplay muted playsinline></video>
+              <canvas id="capture" style="display:none"></canvas>
+            </div>
+            <div class="video-wrap">
+              <p class="panel-label">Annotated AI Output</p>
+              <img id="output-img" src="/static/placeholder.svg" alt="detection output"/>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <div class="btn-group">
+              <button id="btn-start" class="btn btn-primary" onclick="startStream()">▶ Start Feed</button>
+              <button id="btn-stop" class="btn btn-secondary" onclick="stopStream()" disabled>■ Stop Feed</button>
+            </div>
+            <button id="btn-snapshot" class="btn btn-tertiary" onclick="takeSnapshot()" disabled>📸 Capture Snapshot</button>
+          </div>
+
+          <div id="detection-list" class="detection-list">
+            <span class="text-muted">No objects detected. Start the feed to analyze.</span>
+          </div>
+          <div id="status" class="status">Idle — click Start Feed to initialize websocket.</div>
+        </div>
+      </div>
+
+      <!-- Right Column: Settings & Analytics -->
+      <div class="settings-section">
+        <!-- Dashboard Controls Card -->
+        <div class="glass-card">
+          <div class="card-title">
+            <span>⚙️ Pipeline Configurations</span>
+          </div>
+          <div class="settings-section">
+            <!-- Confidence Slider -->
+            <div class="setting-item">
+              <div class="setting-header">
+                <span>Confidence Threshold</span>
+                <span id="conf-val" class="setting-value">40%</span>
+              </div>
+              <input type="range" id="conf-slider" min="10" max="95" value="40"/>
+            </div>
+
+            <!-- TensorFlow Blend Weight -->
+            <div class="setting-item">
+              <div class="setting-header">
+                <span>TF Re-scorer Influence</span>
+                <span id="blend-val" class="setting-value">30%</span>
+              </div>
+              <input type="range" id="blend-slider" min="0" max="100" value="30"/>
+            </div>
+
+            <!-- Target Class Filter -->
+            <div class="setting-item">
+              <div class="setting-header">
+                <span>Detection Target Filters</span>
+                <span id="filter-count" class="setting-value">All (80)</span>
+              </div>
+              <div class="class-filter-container">
+                <input type="text" id="class-search" class="class-search-input" placeholder="Search COCO classes (e.g. person, cup)..."/>
+                <div id="class-badges" class="class-badges-wrapper">
+                  <!-- Badges loaded dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- OpenCV Pre-processing Toggle -->
+            <div class="setting-item">
+              <div class="alert-config-card" id="preprocess-card" style="background: rgba(0, 242, 254, 0.02); border-color: rgba(255,255,255,0.05); transition: all 0.3s;">
+                <div class="alert-toggle-row" style="margin-bottom:0;">
+                  <span style="font-weight:600; display:flex; align-items:center; gap:6px;" title="OpenCV contrast-stretch and denoising. Disable for maximum frame rate and better model accuracy.">
+                    ⚙️ OpenCV Pre-processing
+                  </span>
+                  <label class="switch">
+                    <input type="checkbox" id="preprocess-toggle"/>
+                    <span class="slider-toggle"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Security Alert Trigger -->
+            <div class="setting-item">
+              <div class="alert-config-card" id="alert-card">
+                <div class="alert-toggle-row">
+                  <span style="font-weight:600; display:flex; align-items:center; gap:6px;">
+                    🔔 Active Security Monitor
+                  </span>
+                  <label class="switch">
+                    <input type="checkbox" id="alert-toggle" onchange="toggleAlertMonitor()"/>
+                    <span class="slider-toggle"></span>
+                  </label>
+                </div>
+                <div class="alert-toggle-row" style="margin-bottom:0;">
+                  <span style="font-size:12px;">Trigger Alert on:</span>
+                  <select id="alert-target" class="alert-select">
+                    <option value="person">person</option>
+                    <option value="cell phone">cell phone</option>
+                    <option value="backpack">backpack</option>
+                    <option value="laptop">laptop</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-time Analytics Card -->
+        <div class="glass-card">
+          <div class="card-title">
+            <span>📈 Live Session Analytics</span>
+          </div>
+          <div class="analytics-grid">
+            <div class="metric-box">
+              <div id="metric-fps" class="metric-num">0.0</div>
+              <div class="metric-label">Estimated FPS</div>
+            </div>
+            <div class="metric-box">
+              <div id="metric-total" class="metric-num">0</div>
+              <div class="metric-label">Total Detections</div>
+            </div>
+          </div>
+          <div class="chart-container" id="analytics-chart">
+            <p class="text-muted" style="font-size:12px; text-align:center; padding:20px 0;">
+              Waiting for stream data to plot charts...
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Snapshots Gallery -->
+    <div class="glass-card snapshot-section">
+      <div class="card-title">
+        <span>📸 Captured Snapshots Gallery</span>
+        <span id="gallery-count" class="badge">0 Snapshots</span>
+      </div>
+      <div class="snapshot-gallery" id="snapshot-gallery">
+        <!-- Snapshots dynamically added -->
+        <p class="text-muted" id="gallery-empty-msg" style="font-size:13px; padding:20px 0; width:100%; text-align:center;">
+          No snapshots captured yet. Click "Capture Snapshot" above to save detection frames.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 2. UPLOAD FILE PANEL ── -->
+  <section id="tab-upload" class="panel">
+    <div class="glass-card">
+      <div class="card-title">
+        <span>🖼️ Analyze Static Images</span>
+      </div>
+      
+      <div class="upload-zone" id="drop-zone">
+        <p>📂 Drag & drop an image file here or <label for="file-input" class="link">browse files</label></p>
+        <input type="file" id="file-input" accept="image/*" style="display:none"/>
+      </div>
+
+      <div class="stream-grid" id="upload-result" style="display:none">
+        <div class="video-wrap">
+          <p class="panel-label">Original Image</p>
+          <img id="orig-img" alt="original"/>
+        </div>
+        <div class="video-wrap">
+          <p class="panel-label">Detected Objects</p>
+          <img id="det-img" alt="detected"/>
+        </div>
+      </div>
+
+      <div id="upload-detections" class="detection-list" style="margin-top:20px; display:none;"></div>
+    </div>
+  </section>
+
+  <!-- ── 3. API DOCUMENTATION PANEL ── -->
+  <section id="tab-api" class="panel">
+    <div class="api-card">
+      <h2>REST & WebSocket Integration Details</h2>
+      <p class="text-muted" style="margin-bottom: 20px; font-size:14px;">
+        Use these endpoints to integrate our enhanced YOLOv8 + TensorFlow Re-scoring pipeline into external workflows.
+      </p>
+      <div class="endpoint"><span class="method get">GET</span><code>/health</code><span>System status verification and model specs</span></div>
+      <div class="endpoint"><span class="method get">GET</span><code>/detect/classes</code><span>Retrieve all 80 COCO detectable class names</span></div>
+      <div class="endpoint"><span class="method post">POST</span><code>/detect/image</code><span>Submit image → returns annotated image + detection payloads</span></div>
+      <div class="endpoint"><span class="method ws">WS</span><code>/ws/stream</code><span>WebSocket interface for live frame analysis streaming</span></div>
+      <div class="endpoint"><span class="method get">GET</span><code>/docs</code><span>Access the Swagger UI playground</span></div>
+      <a href="/docs" target="_blank" class="btn btn-primary" style="margin-top:24px; display:inline-block; text-decoration:none; width:max-content;">
+        Open Interactive Swagger UI ↗
+      </a>
+    </div>
+  </section>
+</main>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

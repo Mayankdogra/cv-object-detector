@@ -1,0 +1,27 @@
+# Virtual Environment
+.venv/
+venv/
+ENV/
+Lib/
+Scripts/
+share/
+
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Temporary images and logs
+test_input.jpg
+test_output.jpg
+*.png
+*.jpg
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environments / Secrets
+.env
+.env.*

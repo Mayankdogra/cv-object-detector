@@ -1,0 +1,19 @@
+# ── Core framework ────────────────────────────────────────────────────────────
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9          # required for file uploads
+jinja2>=3.1.4
+websockets>=12.0
+
+# ── Computer vision ───────────────────────────────────────────────────────────
+ultralytics>=8.2.18              # YOLOv8
+opencv-python-headless>=4.10.0
+
+# ── Deep learning ─────────────────────────────────────────────────────────────
+tensorflow>=2.16.1               # TF re-scorer MLP
+torch>=2.3.0                     # YOLOv8 backend (CPU build; add +cu121 for CUDA)
+torchvision>=0.18.0
+
+# ── Utilities ─────────────────────────────────────────────────────────────────
+numpy>=1.26.4
+Pillow>=10.3.0
