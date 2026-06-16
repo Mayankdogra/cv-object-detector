@@ -72,7 +72,7 @@ class ObjectDetector:
 
         feats = []
         for raw_conf, box in zip(raw_confs, boxes):
-            x1, y1, x2, y2 = box
+            x1, y1, x2, y2 = map(int, box)
             area_ratio = ((x2 - x1) * (y2 - y1)) / max(frame_h * frame_w, 1)
             aspect = (x2 - x1) / max((y2 - y1), 1)
             feats.append([raw_conf, area_ratio, aspect])
