@@ -14,8 +14,8 @@ __pycache__/
 # Temporary images and logs
 test_input.jpg
 test_output.jpg
-*.png
-*.jpg
+/*.png
+/*.jpg
 *.log
 
 # OS files

@@ -9,7 +9,12 @@ import cv2
 import numpy as np
 from typing import Optional, List
 import json
+import os
+from dotenv import load_dotenv
 from app.detector import ObjectDetector
+
+# Load environment variables
+load_dotenv()
 
 app = FastAPI(
     title="Computer Vision Object Detector",
@@ -129,4 +134,11 @@ async def websocket_stream(websocket: WebSocket):
 
 
 if __name__ == "__main__":
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
+    host = os.getenv("HOST", "0.0.0.0")
+    try:
+        port = int(os.getenv("PORT", "8000"))
+    except ValueError:
+        port = 8000
+    reload = os.getenv("RELOAD", "True").lower() == "true"
+
+    uvicorn.run("app.main:app", host=host, port=port, reload=reload)

@@ -14,11 +14,26 @@ import tensorflow as tf
 from tensorflow import keras
 
 
+import os
+from dotenv import load_dotenv
+
 class ObjectDetector:
     # COCO class colours (BGR)
     COLORS = np.random.default_rng(42).integers(0, 255, size=(80, 3), dtype=np.uint8)
 
-    def __init__(self, yolo_weights: str = "yolov8n.pt", conf_thresh: float = 0.40):
+    def __init__(self, yolo_weights: str = None, conf_thresh: float = None):
+        # Load environment variables
+        load_dotenv()
+
+        # Determine configuration defaults
+        if yolo_weights is None:
+            yolo_weights = os.getenv("YOLO_WEIGHTS", "yolov8n.pt")
+        if conf_thresh is None:
+            try:
+                conf_thresh = float(os.getenv("CONF_THRESH", "0.40"))
+            except ValueError:
+                conf_thresh = 0.40
+
         self.conf_thresh = conf_thresh
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
 
